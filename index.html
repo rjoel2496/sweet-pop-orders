@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex" />
+  <title>Sweet Pop Co. - Order</title>
+  <style>
+    body { font-family: sans-serif; background: #fff7fa; color: #3d2c2e;
+           display: flex; justify-content: center; padding: 40px 16px; margin: 0; }
+    .card { background: #fff; border: 3px solid #f472b6; border-radius: 16px;
+            padding: 28px; max-width: 420px; width: 100%; text-align: center; }
+    h1 { color: #db2777; margin-top: 0; font-size: 1.5rem; }
+    button { font-size: 1.1rem; font-weight: bold; color: #fff; border: none;
+             border-radius: 999px; padding: 14px 28px; cursor: pointer; }
+    .accept { background: #16a765; }
+    .decline { background: #9ca3af; }
+    button:disabled { opacity: 0.6; cursor: default; }
+    #msg { margin-top: 20px; font-size: 1.1rem; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Sweet Pop Co.</h1>
+    <p id="question">Loading...</p>
+    <button id="go">Confirm</button>
+    <div id="msg"></div>
+  </div>
+
+  <script>
+    // Your Apps Script web app address (the same /exec link your site uses)
+    const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyLHXO_Xmj84p-Vo7zzcjKiE4WFWq3_mTKvM1xwNjfbk_RozY-HaYQ76cxjqvZmuVdt/exec';
+
+    // Read action, row and token from this page's address (?action=accept&row=2&token=...)
+    const params = new URLSearchParams(window.location.search);
+    const action = params.get('action');
+    const question = document.getElementById('question');
+    const btn = document.getElementById('go');
+    const msg = document.getElementById('msg');
+
+    if (action === 'accept') {
+      question.textContent = 'Accept this order? The customer will get a confirmation email.';
+      btn.textContent = 'Yes, accept order';
+      btn.className = 'accept';
+    } else if (action === 'decline') {
+      question.textContent = 'Decline this order? The customer will get a polite note.';
+      btn.textContent = 'Yes, decline order';
+      btn.className = 'decline';
+    } else {
+      question.textContent = 'This link is missing something. Open it from the order email.';
+      btn.style.display = 'none';
+    }
+
+    // Only runs when you tap the button, so email link-checkers can't accept by accident
+    btn.addEventListener('click', function () {
+      btn.disabled = true;
+      btn.textContent = 'Working...';
+      params.set('format', 'json');
+
+      // credentials: 'omit' = don't send any Google sign-in, so the
+      // "more than one Google account" error can't happen
+      fetch(SCRIPT_URL + '?' + params.toString(), { credentials: 'omit' })
+        .then(function (res) { return res.json(); })
+        .then(function (data) {
+          msg.textContent = data.message;
+          btn.style.display = 'none';
+        })
+        .catch(function () {
+          msg.textContent = 'Something went wrong. Check your internet and try again.';
+          btn.disabled = false;
+          btn.textContent = 'Try again';
+        });
+    });
+  </script>
+</body>
+</html>
