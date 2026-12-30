@@ -17,12 +17,19 @@
     .decline { background: #9ca3af; }
     button:disabled { opacity: 0.6; cursor: default; }
     #msg { margin-top: 20px; font-size: 1.1rem; }
+    #priceBox { display: none; margin: 0 0 18px; }
+    #priceBox input { font-size: 1.2rem; padding: 10px; width: 140px; text-align: center;
+                      border: 2px solid #f472b6; border-radius: 10px; }
   </style>
 </head>
 <body>
   <div class="card">
     <h1>Sweet Pop Co.</h1>
     <p id="question">Loading...</p>
+    <div id="priceBox">
+      <label for="price"><b>Price for this order ($)</b></label><br />
+      <input type="number" id="price" min="0" step="0.01" inputmode="decimal" placeholder="e.g. 75" />
+    </div>
     <button id="go">Confirm</button>
     <div id="msg"></div>
   </div>
@@ -37,11 +44,20 @@
     const question = document.getElementById('question');
     const btn = document.getElementById('go');
     const msg = document.getElementById('msg');
+    const priceBox = document.getElementById('priceBox');
+    const priceInput = document.getElementById('price');
+
+    // Custom orders (the email link has custom=1) ask for a price before accepting
+    function showPrice() {
+      priceBox.style.display = 'block';
+      question.textContent = 'Custom order: enter the price, then accept. It goes in the confirmation email.';
+    }
 
     if (action === 'accept') {
       question.textContent = 'Accept this order? The customer will get a confirmation email.';
       btn.textContent = 'Yes, accept order';
       btn.className = 'accept';
+      if (params.get('custom') === '1') showPrice();
     } else if (action === 'decline') {
       question.textContent = 'Decline this order? The customer will get a polite note.';
       btn.textContent = 'Yes, decline order';
@@ -53,6 +69,14 @@
 
     // Only runs when you tap the button, so email link-checkers can't accept by accident
     btn.addEventListener('click', function () {
+      // If the price box is showing, it has to have a real price in it
+      if (priceBox.style.display === 'block') {
+        if (!(parseFloat(priceInput.value) > 0)) {
+          msg.textContent = 'Please enter a price first.';
+          return;
+        }
+        params.set('price', priceInput.value);
+      }
       btn.disabled = true;
       btn.textContent = 'Working...';
       params.set('format', 'json');
@@ -63,7 +87,15 @@
         .then(function (res) { return res.json(); })
         .then(function (data) {
           msg.textContent = data.message;
+          // Script says it needs a price (older custom-order email): show the box
+          if (data.message.indexOf('enter a price') !== -1) {
+            showPrice();
+            btn.disabled = false;
+            btn.textContent = 'Yes, accept order';
+            return;
+          }
           btn.style.display = 'none';
+          priceBox.style.display = 'none';
         })
         .catch(function () {
           msg.textContent = 'Something went wrong. Check your internet and try again.';
